@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { getMyCart, removeFromCart, clearCart } from '../api/cartService';
-import { placeOrder } from '../api/orderService'; // Added order service
+//import { placeOrder } from '../api/orderService'; // Added order service
 import { useNavigate, Link } from 'react-router-dom';
 import { Trash2, ShoppingBag, ArrowRight, Loader2, CreditCard } from 'lucide-react';
-
+import { createRazorpayOrder, placeOrder , verifyPayment} from '../api/orderService';
 const Cart = () => {
   const [cart, setCart] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -30,26 +30,158 @@ const Cart = () => {
       await removeFromCart(productId);
       fetchCart(); // Refresh cart data
     } catch (err) {
+      console.error(err);
       alert("Could not remove item");
     }
   };
 
-  const handleCheckout = async () => {
-    if (cart.items.length === 0) return;
+  // const handleCheckout = async () => {
+  //   if (cart.items.length === 0) return;
     
-    setCheckoutLoading(true);
-    try {
-      await placeOrder();
-      // On success, the backend clears the cart automatically
-      alert("Order placed successfully! 🎉");
-      navigate('/orders'); // Redirect to orders visibility page
-    } catch (err) {
-      console.error("Checkout failed", err);
-      alert("Checkout failed. Please try again.");
-    } finally {
-      setCheckoutLoading(false);
-    }
-  };
+  //   setCheckoutLoading(true);
+  //   try {
+  //     await placeOrder();
+  //     // On success, the backend clears the cart automatically
+  //     alert("Order placed successfully! 🎉");
+  //     navigate('/orders'); // Redirect to orders visibility page
+  //   } catch (err) {
+  //     console.error("Checkout failed", err);
+  //     alert("Checkout failed. Please try again.");
+  //   } finally {
+  //     setCheckoutLoading(false);
+  //   }
+  // };
+
+//  const handleCheckout = async () => {
+//   setCheckoutLoading(true);
+
+//   try {
+//     // 1️⃣ First create order in DB
+//     const orderData = await placeOrder();
+
+//     // 🔥 make sure backend returns orderId
+//     const orderId = orderData.id;
+
+//     // 2️⃣ Call payment API with orderId
+//     const paymentResponse = await createRazorpayOrder(orderId);
+
+//     // paymentResponse should contain Razorpay orderId
+//     const options = {
+//       key: "rzp_test_SITac4XGrv2JpD",
+//       amount: paymentResponse.amount,
+//       currency: "INR",
+//       name: "ForYou Store",
+//       description: "Order Payment",
+//       order_id: paymentResponse.razorpayOrderId,
+
+//       handler: async function (response) {
+//         console.log(response);
+
+//         // optional: call verify API here
+
+//         navigate('/orders');
+//       }
+//     };
+
+//     const rzp = new window.Razorpay(options);
+//     rzp.open();
+
+//   } catch (error) {
+//     console.error(error);
+//   } finally {
+//     setCheckoutLoading(false);
+//   }
+// };
+
+// const handleCheckout = async () => {
+//   setCheckoutLoading(true);
+
+//   try {
+//     // ❌ DO NOT CALL placeOrder here
+
+//     // 1️⃣ First create temporary order ID (optional later improve)
+//     const orderData = await placeOrder(); // 👉 keep for now
+//     const orderId = orderData.id;
+
+//     // 2️⃣ Create Razorpay order
+//     const payment = await createRazorpayOrder(orderId);
+
+//     const options = {
+//       key: "rzp_test_SITac4XGrv2JpD",
+//       amount: payment.amount,
+//       currency: "INR",
+//       order_id: payment.razorpayOrderId,
+
+//       handler: async function (response) {
+//         console.log(response);
+
+//         // 🔥 VERIFY PAYMENT
+//         await verifyPayment({
+//           razorpay_order_id: response.razorpay_order_id,
+//           razorpay_payment_id: response.razorpay_payment_id,
+//           razorpay_signature: response.razorpay_signature
+//         });
+
+//         navigate('/orders');
+//       }
+//     };
+
+//     const rzp = new window.Razorpay(options);
+//     rzp.open();
+
+//   } catch (err) {
+//     console.error(err);
+//   } finally {
+//     setCheckoutLoading(false);
+//   }
+// };
+
+const handleCheckout = async () => {
+  setCheckoutLoading(true);
+
+  try {
+    console.log("STEP 1: placing order");
+
+    const orderData = await placeOrder();
+    console.log("Order created:", orderData);
+
+    const orderId = orderData.id;
+
+    console.log("STEP 2: creating payment");
+
+    const payment = await createRazorpayOrder(orderId);
+    console.log("Payment response:", payment);
+
+    const options = {
+      key: "rzp_test_SITac4XGrv2JpD",
+      amount: payment.amount,
+      currency: "INR",
+      order_id: payment.razorpayOrderId,
+
+      handler: async function (response) {
+        console.log("Payment success:", response);
+
+        await verifyPayment({
+          razorpay_order_id: response.razorpay_order_id,
+          razorpay_payment_id: response.razorpay_payment_id,
+          razorpay_signature: response.razorpay_signature
+        });
+
+        navigate('/orders');
+      }
+    };
+
+    console.log("Opening Razorpay...");
+
+    const rzp = new window.Razorpay(options);
+    rzp.open();
+
+  } catch (err) {
+    console.error("FULL ERROR:", err); // 🔥 IMPORTANT
+  } finally {
+    setCheckoutLoading(false);
+  }
+};
 
   const calculateTotal = () => {
     if (!cart || !cart.items) return 0;
@@ -135,7 +267,7 @@ const Cart = () => {
                 {checkoutLoading ? (
                   <Loader2 className="animate-spin" />
                 ) : (
-                  <>Checkout Now <ArrowRight size={20} /></>
+                  <>Place Order<ArrowRight size={20} /></>
                 )}
               </button>
               

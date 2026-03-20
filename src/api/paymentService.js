@@ -10,7 +10,7 @@ export const placeOrder = async () => {
 export const createRazorpayOrder = async (orderId) => {
     const response = await API.post(`/payment/create?orderId=${orderId}`);
     return response.data; // This returns the Razorpay Order ID string
-};
+};  
 
 // 3. Verify Payment (Matches PaymentController.verifyPayment)
 export const verifyRazorpayPayment = async (paymentDetails) => {

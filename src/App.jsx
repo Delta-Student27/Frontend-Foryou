@@ -66,6 +66,14 @@ function App() {
                   <CategoryManager />
                 </ProtectedRoute>
               } />
+              <Route 
+                path="/orders" 
+                element={
+                  <ProtectedRoute>
+                    <Orders />
+                  </ProtectedRoute>
+                } 
+              />
 
               <Route path="/admin/add" element={
                 <ProtectedRoute adminOnly={true}>

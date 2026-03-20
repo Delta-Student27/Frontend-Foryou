@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const API = axios.create({
-    baseURL: 'http://localhost:8089/api', 
+    baseURL: 'http://localhost:8080/api', 
 });
 
 // Request Interceptor: Attach JWT to every request

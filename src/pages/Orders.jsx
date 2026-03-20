@@ -5,9 +5,18 @@ import { Package, Clock, CheckCircle } from 'lucide-react';
 const Orders = () => {
   const [orders, setOrders] = useState([]);
 
+  // useEffect(() => {
+  //   getMyOrders().then(setOrders).catch(console.error);
+  // }, []);
+
   useEffect(() => {
-    getMyOrders().then(setOrders).catch(console.error);
-  }, []);
+  getMyOrders()
+    .then(data => {
+      console.log("🔥 ORDERS RESPONSE:", data);
+      setOrders(data);
+    })
+    .catch(console.error);
+}, []);
 
   return (
     <div className="max-w-5xl mx-auto px-6 py-12">
@@ -35,11 +44,23 @@ const Orders = () => {
               </div>
               
               {/* List items in this order */}
-              <div className="space-y-4">
-                {order.items.map((item) => (
+              {/* <div className="space-y-4">
+                {order.orderItems?.map((item) => (
                   <div key={item.id} className="flex justify-between items-center text-sm font-medium">
                     <span className="text-gray-600">{item.product.name} x {item.quantity}</span>
                     <span className="text-gray-900 font-bold">₹{item.price * item.quantity}</span>
+                  </div>
+                ))}
+              </div> */}
+              <div className="space-y-4">
+              {order.orderItems?.map((item) => (
+                  <div key={item.id} className="flex justify-between items-center text-sm font-medium">
+                    <span className="text-gray-600">
+                      {item.product.name} x {item.quantity}
+                    </span>
+                    <span className="text-gray-900 font-bold">
+                      ₹{item.price * item.quantity}
+                    </span>
                   </div>
                 ))}
               </div>
